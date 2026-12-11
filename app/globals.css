@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+html,
+body {
+  font-family: "Helvetica Neue", Helvetica, "Inter", "Segoe UI", Arial, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: #fff;
+  color: #000;
+}
+
+.sheet-enter {
+  animation: sheet-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-enter {
+    animation: none;
+  }
+}
