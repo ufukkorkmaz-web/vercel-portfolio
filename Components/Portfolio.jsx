@@ -6,12 +6,14 @@
 import React, { useEffect, useState } from "react";
 import CarouselSection from "./CarouselSection";
 import { SITE } from "@/lib/site";
+import { THEME } from "@/lib/carousel/config";
 
 const linkClass =
   "fixed z-40 text-white text-sm whitespace-nowrap mix-blend-exclusion cursor-pointer bg-transparent border-0 p-0";
 
 const Portfolio = () => {
   const [panel, setPanel] = useState(null); // null | "about" | "contact"
+  const [fallback, setFallback] = useState(false); // no WebGL -> plain list, no overlay nav
 
   useEffect(() => {
     if (!panel) return;
@@ -22,10 +24,10 @@ const Portfolio = () => {
 
   return (
     <>
-      <CarouselSection />
+      <CarouselSection onFallback={setFallback} />
 
-      {/* desktop chrome (hidden on small screens, where the list view has its own) */}
-      <div className="hidden min-[1025px]:block">
+      {/* name + About/Contact, on every screen size */}
+      {!fallback && <div>
         <div
           className="fixed z-40 text-white text-sm mix-blend-exclusion pointer-events-none"
           style={{ top: "2vh", left: "4vw" }}
@@ -48,11 +50,12 @@ const Portfolio = () => {
         >
           Contact
         </button>
-      </div>
+      </div>}
 
       {panel && (
         <div
-          className="fixed inset-0 z-[60] bg-white text-black overflow-y-auto sheet-enter"
+          className="fixed inset-0 z-[60] overflow-y-auto sheet-enter"
+          style={{ background: THEME.bg, color: THEME.text }}
           role="dialog"
           aria-modal="true"
           aria-label={panel === "about" ? "About" : "Contact"}
@@ -69,9 +72,9 @@ const Portfolio = () => {
 
             {panel === "about" ? (
               <>
-                <p className="text-sm text-black/50">{SITE.role}</p>
+                <p className="text-sm opacity-50">{SITE.role}</p>
                 <h1 className="mt-2 text-5xl leading-tight">{SITE.name}</h1>
-                <div className="mt-10 space-y-5 text-xl leading-relaxed text-black/80">
+                <div className="mt-10 space-y-5 text-xl leading-relaxed opacity-80">
                   {SITE.about.map((p, i) => (
                     <p key={i}>{p}</p>
                   ))}
@@ -86,7 +89,7 @@ const Portfolio = () => {
               </>
             ) : (
               <>
-                <p className="text-sm text-black/50">Contact</p>
+                <p className="text-sm opacity-50">Contact</p>
                 <a
                   href={`mailto:${SITE.email}`}
                   className="mt-2 text-4xl sm:text-5xl leading-tight break-all underline underline-offset-8 decoration-black/20 hover:decoration-black transition"

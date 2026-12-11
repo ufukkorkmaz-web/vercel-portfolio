@@ -5,7 +5,7 @@
 // heading, the counter, the "View" cursor label and the Close button.
 import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import { PROJECTS, ENTRY, UI_ANIM } from "@/lib/carousel/config";
+import { PROJECTS, CONFIG, ENTRY, UI_ANIM, THEME } from "@/lib/carousel/config";
 import { createCarousel } from "@/lib/carousel/engine";
 import { createCarouselGui } from "@/lib/carousel/gui";
 import { SITE } from "@/lib/site";
@@ -13,10 +13,10 @@ import { SITE } from "@/lib/site";
 // Plain scrolling portfolio for phones/tablets, where the WebGL carousel
 // (wheel-driven, heavy shader) isn't offered.
 const MobileList = () => (
-  <main className="min-h-screen bg-white text-black px-5 py-10">
+  <main className="min-h-screen px-5 py-10" style={{ background: THEME.bg, color: THEME.text }}>
     <header className="mb-10">
       <h1 className="text-3xl">{SITE.name}</h1>
-      <p className="mt-1 text-sm text-black/50">{SITE.role}</p>
+      <p className="mt-1 text-sm opacity-50">{SITE.role}</p>
     </header>
 
     <section className="space-y-10">
@@ -27,9 +27,9 @@ const MobileList = () => (
           <figcaption className="mt-3 flex justify-between gap-4 text-sm">
             <span>
               <span className="block">{p.brand}</span>
-              <span className="block text-black/60">{p.desc}</span>
+              <span className="block opacity-60">{p.desc}</span>
             </span>
-            <span className="text-black/40">
+            <span className="opacity-40">
               {String(i + 1).padStart(2, "0")}/{String(PROJECTS.length).padStart(2, "0")}
             </span>
           </figcaption>
@@ -39,7 +39,7 @@ const MobileList = () => (
 
     <section className="mt-16 space-y-4">
       {SITE.about.map((t, i) => (
-        <p key={i} className="text-lg leading-relaxed text-black/80">
+        <p key={i} className="text-lg leading-relaxed opacity-80">
           {t}
         </p>
       ))}
@@ -58,11 +58,24 @@ const MobileList = () => (
   </main>
 );
 
-// The carousel is a desktop experience (wheel-driven, heavy shader work).
-// At this viewport width or below we show a plain black screen instead.
-const MIN_VIEWPORT_WIDTH = 1025; // px
+// Does this browser give us WebGL? If not (rare), we show the plain list.
+function hasWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
-const CarouselSection = () => {
+// Panel height scales with the screen: 450px on desktop, smaller on phones.
+function responsivePanelHeight() {
+  const narrow = window.innerWidth < 700;
+  const h = window.innerHeight * (narrow ? 0.38 : 0.5);
+  return Math.round(Math.min(450, Math.max(220, h)));
+}
+
+const CarouselSection = ({ onFallback }) => {
   const mountRef = useRef(null); // engine mounts its canvas here
   const cursorRef = useRef(null); // trailing "View" label, moved by the engine
   const topTextRef = useRef(null); // brand/desc — GSAP-animated on focus
@@ -77,18 +90,19 @@ const CarouselSection = () => {
   // "pending" until we know the viewport (SSR-safe), then "ok" | "small"
   const [screen, setScreen] = useState("pending");
 
-  // ---- viewport gate ----
+  // ---- capability gate ----
   useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${MIN_VIEWPORT_WIDTH - 1}px)`);
-    const update = () => setScreen(mq.matches ? "small" : "ok");
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    const ok = hasWebGL();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setScreen(ok ? "ok" : "small");
+    if (!ok) onFallback?.(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ---- engine lifecycle ----
   useEffect(() => {
-    if (screen !== "ok") return; // never boot WebGL on small screens
+    if (screen !== "ok") return; // no WebGL -> list fallback instead
+    CONFIG.PANEL_H = responsivePanelHeight();
     const engine = createCarousel(mountRef.current, {
       cursorElement: cursorRef.current,
       onActiveChange: setActive,
@@ -164,11 +178,11 @@ const CarouselSection = () => {
   // mobile users never see a flash of the desktop experience booting.
   if (screen !== "ok") {
     if (screen === "small") return <MobileList />;
-    return <div className="h-screen w-screen bg-black" />;
+    return <div className="h-screen w-screen" style={{ background: THEME.bg }} />;
   }
 
   return (
-    <div ref={mountRef} className="h-screen relative w-screen bg-white">
+    <div ref={mountRef} className="h-screen relative w-screen" style={{ background: THEME.bg }}>
       <div
         ref={topTextRef}
         className="absolute px-4 left-1/2 top-[15%] mix-blend-exclusion text-white pointer-events-none"
@@ -182,8 +196,11 @@ const CarouselSection = () => {
 
       <div
         ref={counterRef}
-        className="absolute px-4 left-1/2 bottom-[15%] text-black pointer-events-none"
-        style={ENTRY.enabled ? { opacity: 0, visibility: "hidden" } : undefined}
+        className="absolute px-4 left-1/2 bottom-[15%] pointer-events-none"
+        style={{
+          color: THEME.text,
+          ...(ENTRY.enabled ? { opacity: 0, visibility: "hidden" } : {}),
+        }}
       >
         <p className="text-center text-base">
           {String(active + 1).padStart(2, "0")}/
